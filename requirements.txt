@@ -1,0 +1,27 @@
+# Core environment & configuration (Phase 1)
+python-dotenv==1.2.4
+
+# Document extraction (Phase 2)
+pypdf==7.3.1
+python-docx==1.2.0
+
+# Text cleaning & splitting (Phase 3)
+langchain-text-splitters==1.2.0
+
+# Google Gemini API (Phase 4 & Phase 8)
+google-genai==3.8.0
+
+# Vector database (Phase 5)
+chromadb==1.5.9
+
+# Answer PDF export (Phase 11)
+fpdf2==2.9.0
+
+# Backend API server (Phase 12)
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34
+httpx==0.29.0
+
+# Testing (Phase 1+)
+pytest==9.2.0
