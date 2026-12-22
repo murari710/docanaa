@@ -224,4 +224,5 @@ npm run build
 - **Incompatible embedding model error**: If you change `GEMINI_EMBEDDING_MODEL` after indexing files, either use a new `CHROMA_COLLECTION_NAME` or delete/re-upload documents so vector dimensions match.
 - **Frontend cannot reach `/api`**: Confirm `main.py --api` is running on port `8000` before starting `npm run dev` on port `5173`.
 #   d o c a n a  
+ #   d o c a n a a  
  
