@@ -8,8 +8,17 @@ import { useReducedMotion } from "./hooks/useReducedMotion";
 
 const SculpturalScene3D = lazy(() => import("./components/three/SculpturalScene3D"));
 const LandingPage = lazy(() => import("./pages/LandingPage"));
+const AuthPage = lazy(() => import("./pages/AuthPage"));
 const ChatPage = lazy(() => import("./pages/ChatPage"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage"));
+
+function RequireAuth({ children }: { children: JSX.Element }) {
+  const token = localStorage.getItem("docana_token");
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -50,10 +59,32 @@ function AnimatedRoutes() {
       >
         <Routes location={location}>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<AuthPage />} />
           <Route path="/app" element={<Navigate to="/app/chat" replace />} />
-          <Route path="/app/chat" element={<ChatPage />} />
-          <Route path="/app/chat/:conversationId" element={<ChatPage />} />
-          <Route path="/app/history" element={<HistoryPage />} />
+          <Route
+            path="/app/chat"
+            element={
+              <RequireAuth>
+                <ChatPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/chat/:conversationId"
+            element={
+              <RequireAuth>
+                <ChatPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/history"
+            element={
+              <RequireAuth>
+                <HistoryPage />
+              </RequireAuth>
+            }
+          />
           <Route path="*" element={<Navigate to="/app/chat" replace />} />
         </Routes>
       </motion.div>

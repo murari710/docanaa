@@ -5,10 +5,18 @@ import os
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
+
+from api.auth import (
+    AuthError,
+    login_user,
+    request_signup_otp,
+    verify_session_token,
+    verify_signup_and_create_user,
+)
 
 from config.gemini_client import (
     GeminiAPIError,
@@ -111,6 +119,60 @@ def create_app(service: DocumentAssistantService | None = None) -> FastAPI:
     @application.get("/api/stats")
     def stats(svc: DocumentAssistantService = Depends(get_service)) -> dict[str, Any]:
         return svc.get_stats()
+
+    # --- Auth (Gmail + Email OTP) ---
+
+    class OtpRequestBody(BaseModel):
+        email: str
+
+    class SignupVerifyBody(BaseModel):
+        email: str
+        otp: str
+        password: str
+
+    class LoginBody(BaseModel):
+        email: str
+        password: str
+
+    @application.post("/api/auth/signup/request-otp")
+    def auth_request_otp(
+        body: OtpRequestBody,
+        svc: DocumentAssistantService = Depends(get_service),
+    ) -> dict[str, str]:
+        try:
+            return request_signup_otp(svc.db, body.email)
+        except AuthError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+    @application.post("/api/auth/signup/verify")
+    def auth_signup_verify(
+        body: SignupVerifyBody,
+        svc: DocumentAssistantService = Depends(get_service),
+    ) -> dict[str, Any]:
+        try:
+            return verify_signup_and_create_user(svc.db, body.email, body.otp, body.password)
+        except AuthError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+    @application.post("/api/auth/login")
+    def auth_login(
+        body: LoginBody,
+        svc: DocumentAssistantService = Depends(get_service),
+    ) -> dict[str, Any]:
+        try:
+            return login_user(svc.db, body.email, body.password)
+        except AuthError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+    @application.get("/api/auth/me")
+    def auth_me(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if not authorization or not authorization.startswith("Bearer "):
+            raise HTTPException(status_code=401, detail="Not authenticated.")
+        token = authorization.removeprefix("Bearer ").strip()
+        try:
+            return verify_session_token(token)
+        except AuthError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
     # --- Documents ---
 

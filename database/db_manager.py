@@ -126,6 +126,20 @@ class DatabaseManager:
                     stored_path TEXT NOT NULL,
                     upload_timestamp TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS users (
+                    email TEXT PRIMARY KEY,
+                    password_hash TEXT NOT NULL,
+                    is_verified INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS email_otps (
+                    email TEXT PRIMARY KEY,
+                    otp_hash TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    attempts INTEGER NOT NULL DEFAULT 0
+                );
                 """
             )
 
