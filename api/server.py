@@ -280,6 +280,25 @@ def create_app(service: DocumentAssistantService | None = None) -> FastAPI:
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
 
+    # --- Serve built React frontend (single-service deployment) ---
+    dist_dir = Path(__file__).resolve().parent.parent / "ui" / "dist"
+    if dist_dir.is_dir():
+        from fastapi.responses import FileResponse
+        from fastapi.staticfiles import StaticFiles
+
+        assets_dir = dist_dir / "assets"
+        if assets_dir.is_dir():
+            application.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+        @application.get("/{full_path:path}")
+        def serve_spa(full_path: str) -> FileResponse:
+            if full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="Not found")
+            target = (dist_dir / full_path).resolve()
+            if full_path and target.is_file() and target.is_relative_to(dist_dir.resolve()):
+                return FileResponse(target)
+            return FileResponse(dist_dir / "index.html")
+
     return application
 
 
